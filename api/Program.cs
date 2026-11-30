@@ -26,6 +26,7 @@ app.UseHttpsRedirection();
 
 GetData.Map(app);
 AttributePredictionEndpoints.Map(app);
+MapMatchingEndpoints.Map(app);
 
 var summaries = new[]
 {
