@@ -23,7 +23,8 @@ public static class AttributePredictionEndpoints
                 JOIN attribute_prediction.attribute a USING (attribute_id)
                 JOIN attribute_prediction.split s USING (split_id)
                 JOIN attribute_prediction.feature_set f USING (feature_set_id)
-                WHERE EXISTS (SELECT 1 FROM attribute_prediction.prediction p WHERE p.run_id = r.run_id)
+                WHERE a.task_type = 'classification' -- regression attributes are not supported by the page yet
+                  AND EXISTS (SELECT 1 FROM attribute_prediction.prediction p WHERE p.run_id = r.run_id)
                 ORDER BY r.run_id DESC;
                 """
             );

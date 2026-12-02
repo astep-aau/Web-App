@@ -31,6 +31,7 @@
 	/* Map line colours (kept in sync with the MapLibre styles). */
 	--map-correct: #1a9850;
 	--map-wrong: #d73027;
+	--map-close: #e6a800;
 
 	--radius-sm: 6px;
 	--radius-md: 10px;
@@ -69,6 +70,7 @@
 
 		--map-correct: #4ade80;
 		--map-wrong: #f87171;
+		--map-close: #facc15;
 
 		--shadow-sm: 0 1px 2px rgb(0 0 0 / 0.4);
 		--shadow-md: 0 4px 16px rgb(0 0 0 / 0.45), 0 1px 3px rgb(0 0 0 / 0.3);
