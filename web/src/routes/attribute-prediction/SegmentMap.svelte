@@ -23,7 +23,7 @@
 	const ESRI = 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas';
 
 	/** Map colours come from the CSS tokens in app.css so the legend and the map always agree. */
-	type Theme = { dark: boolean; correct: string; wrong: string; casing: string };
+	type Theme = { dark: boolean; correct: string; close: string; wrong: string; casing: string };
 
 	function readTheme(dark: boolean): Theme {
 		const css = getComputedStyle(document.documentElement);
@@ -32,6 +32,7 @@
 			dark,
 			correct: token('--map-correct'),
 			wrong: token('--map-wrong'),
+			close: token('--map-close'),
 			casing: token('--color-surface')
 		};
 	}
@@ -57,6 +58,7 @@
 		const c = classes.find((c) => c.classId === id);
 		return c ? prettyName(c.name) : '—';
 	};
+	const categoryOf = (id: number | null) => classes.find((c) => c.classId === id)?.category ?? null;
 	const swatch = (id: number | null) =>
 		`<span class="swatch" style="background:${colors.get(id ?? -1) ?? UNLABELLED}"></span>`;
 
@@ -145,12 +147,14 @@
 
 	function describeSegment(segment: Awaited<ReturnType<typeof fetchSegment>>) {
 		const inSet = segment.partition === partition;
-		const rows: [string, string][] = [['Real type', `${swatch(segment.trueClass)}${className(segment.trueClass)}`]];
+		const rows: [string, string][] = [['Real', `${swatch(segment.trueClass)}${className(segment.trueClass)}`]];
 		if (inSet) {
 			const ok = segment.trueClass !== null && segment.trueClass === segment.predictedClass;
+			const close = !ok && categoryOf(segment.trueClass) !== null && categoryOf(segment.trueClass) === categoryOf(segment.predictedClass);
+			const [badge, label] = ok ? ['good', 'Correct'] : close ? ['close', 'Right category'] : ['bad', 'Wrong'];
 			rows.push([
 				'Predicted',
-				`${swatch(segment.predictedClass)}${className(segment.predictedClass)} <span class="badge ${ok ? 'good' : 'bad'}">${ok ? 'Correct' : 'Wrong'}</span>`
+				`${swatch(segment.predictedClass)}${className(segment.predictedClass)} <span class="badge ${badge}">${label}</span>`
 			]);
 		}
 		if (segment.probabilities?.length) {
@@ -199,7 +203,15 @@
 		map.setFilter('selected', inSet);
 		map.setPaintProperty('context', 'line-color', mode === 'errors' ? UNLABELLED : colorBy('t'));
 
-		const correctOrWrong: ExpressionSpecification = ['case', ['==', ['get', 't'], ['coalesce', ['get', 'p'], -1]], theme.correct, theme.wrong];
+		// Green: exact class. Yellow: wrong class but same category (e.g. primary vs secondary road). Red: otherwise.
+		const categoryExpr = (property: string): ExpressionSpecification =>
+			['match', ['coalesce', ['get', property], -1], ...classes.flatMap((c) => [c.classId, c.category ?? `#${c.classId}`]), ''] as unknown as ExpressionSpecification;
+		const correctOrWrong: ExpressionSpecification = [
+			'case',
+			['==', ['get', 't'], ['coalesce', ['get', 'p'], -1]], theme.correct,
+			['all', ['has', 'p'], ['==', categoryExpr('t'), categoryExpr('p')]], theme.close,
+			theme.wrong
+		];
 
 		map.setPaintProperty('selected', 'line-color', mode === 'prediction' ? colorBy('p') : mode === 'truth' ? colorBy('t') : correctOrWrong);
 	});
@@ -314,6 +326,11 @@
 	.map :global(.badge.good) {
 		background: color-mix(in srgb, var(--color-good) 16%, transparent);
 		color: var(--color-good);
+	}
+
+	.map :global(.badge.close) {
+		background: var(--color-warning-bg);
+		color: var(--color-warning-text);
 	}
 
 	.map :global(.badge.bad) {

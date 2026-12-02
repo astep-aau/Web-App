@@ -1,7 +1,17 @@
 <script lang="ts">
 	import { prettyName, type Metrics } from './api.js';
 
-	let { metrics, colors }: { metrics: Metrics; colors: Map<number, string> } = $props();
+	type Props = {
+		metrics: Metrics;
+		colors: Map<number, string>;
+		/** Human-readable attribute name, e.g. "road type". */
+		attribute: string;
+		categories: string[];
+	};
+
+	let { metrics, colors, attribute, categories }: Props = $props();
+
+	const capitalized = $derived(attribute.charAt(0).toUpperCase() + attribute.slice(1));
 
 	const pct = (x: number, digits = 1) => `${(x * 100).toFixed(digits)}%`;
 	const num = (x: number) => x.toLocaleString('en-US');
@@ -14,8 +24,11 @@
 		})
 	);
 
-	const short = (name: string) =>
-		({ living_street: 'living', unclassified: 'unclass.', residential: 'resid.', secondary: 'second.' })[name] ?? name;
+	// Matrix headers have little room: shorten long class names (the full name is in the tooltip).
+	const short = (name: string) => {
+		const pretty = prettyName(name);
+		return pretty.length > 9 ? `${pretty.slice(0, 7)}.` : pretty;
+	};
 </script>
 
 <div class="kpis">
@@ -32,25 +45,27 @@
 	<div class="kpi">
 		<span class="label">Macro F1</span>
 		<span class="value">{metrics.macroF1.toFixed(3)}</span>
-		<span class="sub">mean over road types</span>
+		<span class="sub">mean over classes</span>
 	</div>
-	<div class="kpi">
-		<span class="label">Category accuracy</span>
-		<span class="value">{pct(metrics.categoryAccuracy)}</span>
-		<span class="sub">highway / main / minor</span>
-	</div>
+	{#if metrics.categoryAccuracy !== null}
+		<div class="kpi">
+			<span class="label">Category accuracy</span>
+			<span class="value">{pct(metrics.categoryAccuracy)}</span>
+			<span class="sub">{categories.map(prettyName).join(' / ')}</span>
+		</div>
+	{/if}
 </div>
 
 {#if metrics.missing}
 	<p class="warning">{num(metrics.missing)} segments have no prediction and count as wrong.</p>
 {/if}
 
-<h3>Per road type</h3>
+<h3>Per {attribute}</h3>
 <div class="table-scroll">
 	<table class="per-class">
 		<thead>
 			<tr>
-				<th scope="col">Road type</th>
+				<th scope="col">{capitalized}</th>
 				<th scope="col" class="n">Real</th>
 				<th scope="col" class="n">Prec.</th>
 				<th scope="col" class="n">Recall</th>
@@ -81,7 +96,7 @@
 
 <h3>Confusion matrix</h3>
 <p class="hint">
-	Rows are the real road type, columns the predicted one. Each cell shows the share (%) of that real type;
+	Rows are the real {attribute}, columns the predicted one. Each cell shows the share (%) of that real class;
 	<span class="key good">green</span> is correct, <span class="key bad">red</span> is a mix-up.
 </p>
 <div class="table-scroll">

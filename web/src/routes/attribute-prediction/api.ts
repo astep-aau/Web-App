@@ -53,11 +53,20 @@ export const fetchSegment = (runId: number, segmentId: number) =>
 export const tileUrl = (runId: number) =>
 	`${apiBase || location.origin}/api/attribute-prediction/runs/${runId}/tiles/{z}/{x}/{y}`;
 
-/** One colour per road class, in class order (motorway → living_street). */
-const palette = ['#d62839', '#f26a1b', '#f2b134', '#7fb800', '#0d9c8a', '#2b7bba', '#7048b8', '#d55fb0'];
+/** One colour per class, in class order. Attributes with more classes than the palette get generated hues. */
+const palette = [
+	'#d62839', '#f26a1b', '#f2b134', '#7fb800', '#0d9c8a', '#2b7bba',
+	'#7048b8', '#d55fb0', '#8c564b', '#17becf', '#bcbd22', '#5c6bc0'
+];
 
 export const classColors = (classes: RoadClass[]) =>
-	new Map(classes.map((c, i) => [c.classId, palette[i % palette.length]]));
+	new Map(
+		classes.map((c, i) => [c.classId, palette[i] ?? `hsl(${Math.round((i * 137.5) % 360)} 65% 48%)`])
+	);
+
+/** Distinct categories of the classes (e.g. highways / main roads / minor roads); empty if the attribute has none. */
+export const categoriesOf = (classes: RoadClass[]) =>
+	[...new Set(classes.map((c) => c.category).filter((c): c is string => !!c))];
 
 export const prettyName = (name: string) => name.replaceAll('_', ' ');
 
@@ -76,7 +85,8 @@ export type Metrics = {
 	missing: number;
 	accuracy: number;
 	macroF1: number;
-	categoryAccuracy: number;
+	/** Share predicted in the right category; null when the attribute has no categories. */
+	categoryAccuracy: number | null;
 	perClass: ClassMetrics[];
 	/** matrix[trueIndex][predictedIndex], in class order. */
 	matrix: number[][];
@@ -105,7 +115,8 @@ export function computeMetrics(evaluation: Evaluation): Metrics {
 			continue;
 		}
 		matrix[t][p] += count;
-		if (category.get(trueClass) === category.get(predictedClass!)) sameCategory += count;
+		const trueCategory = category.get(trueClass);
+		if (trueCategory && trueCategory === category.get(predictedClass!)) sameCategory += count;
 	}
 
 	const perClass = classes.map((roadClass, i) => {
@@ -126,7 +137,7 @@ export function computeMetrics(evaluation: Evaluation): Metrics {
 		missing,
 		accuracy: total ? correct / total : 0,
 		macroF1: present.length ? present.reduce((sum, c) => sum + c.f1, 0) / present.length : 0,
-		categoryAccuracy: total ? sameCategory / total : 0,
+		categoryAccuracy: categoriesOf(classes).length ? (total ? sameCategory / total : 0) : null,
 		perClass,
 		matrix
 	};

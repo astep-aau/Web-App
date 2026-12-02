@@ -3,6 +3,7 @@
 	import SegmentMap, { type ViewMode } from './SegmentMap.svelte';
 	import Stats from './Stats.svelte';
 	import {
+		categoriesOf,
 		classColors,
 		computeMetrics,
 		fetchEvaluation,
@@ -14,7 +15,7 @@
 	} from './api.js';
 
 	const sets: { id: Partition; label: string; note: string }[] = [
-		{ id: 'train', label: 'Train', note: 'the model learned from these road types' },
+		{ id: 'train', label: 'Train', note: 'the model learned from these labels' },
 		{ id: 'val', label: 'Validation', note: 'held out from training, used to tune the model' },
 		{ id: 'test', label: 'Test', note: 'never seen by the model' }
 	];
@@ -37,16 +38,21 @@
 	const run = $derived(runs.find((r) => r.runId === runId));
 	const set = $derived(sets.find((s) => s.id === partition)!);
 	const colors = $derived(classColors(evaluation?.classes ?? []));
+	const categories = $derived(categoriesOf(evaluation?.classes ?? []));
+	/** Human-readable name of the selected run's attribute, e.g. "road type". */
+	const attribute = $derived(run ? prettyName(run.attribute) : 'attribute');
 	// Only show numbers that belong to the current run and set, never stale ones from a previous selection.
 	const current = $derived(evaluation?.runId === runId && evaluation?.partition === partition ? evaluation : undefined);
 	const metrics = $derived(current ? computeMetrics(current) : undefined);
 
 	const help = $derived(
 		mode === 'prediction'
-			? `${set.label} segments coloured by the road type our model predicted.`
+			? `${set.label} segments coloured by the ${attribute} our model predicted.`
 			: mode === 'truth'
-				? `${set.label} segments coloured by their real road type from OpenStreetMap.`
-				: `Green where the prediction for a ${set.label.toLowerCase()} segment is correct, red where it is wrong.`
+				? `${set.label} segments coloured by their real ${attribute}.`
+				: categories.length
+					? `${set.label} segments: green if the predicted ${attribute} is correct, yellow if it is wrong but in the right category (${categories.map(prettyName).join(' / ')}), red otherwise.`
+					: `${set.label} segments: green if the predicted ${attribute} is correct, red if it is wrong.`
 	);
 
 	onMount(async () => {
@@ -82,9 +88,9 @@
 <header class="intro">
 	<h1>Attribute Prediction</h1>
 	<p class="lede">
-		Our model predicts the road type of every road segment in Beijing. The segments are split into a train set
-		the model learned from, and validation and test sets it never saw the road types of. Pick a set to compare
-		the predictions with the real road types. Click a segment for details.
+		Our model predicts the {attribute} of every road segment in Beijing. The segments are split into a train set
+		the model learned from, and validation and test sets whose labels it never saw. Pick a set to compare the
+		predictions with the real values. Click a segment for details.
 	</p>
 </header>
 
@@ -97,7 +103,7 @@
 		<label for="run">Model run</label>
 		<select id="run" bind:value={runId} disabled={!runs.length}>
 			{#each runs as r (r.runId)}
-				<option value={r.runId}>#{r.runId} · {r.architecture} ({r.status})</option>
+				<option value={r.runId}>#{r.runId} · {r.architecture} · {prettyName(r.attribute)} ({r.status})</option>
 			{/each}
 		</select>
 	</div>
@@ -142,6 +148,9 @@
 				<ul>
 					{#if mode === 'errors'}
 						<li><span class="line" style:background="var(--map-correct)"></span>Correct</li>
+						{#if categories.length}
+							<li><span class="line" style:background="var(--map-close)"></span>Right category</li>
+						{/if}
 						<li><span class="line" style:background="var(--map-wrong)"></span>Wrong</li>
 					{:else}
 						{#each evaluation.classes as c (c.classId)}
@@ -165,7 +174,7 @@
 			{/if}
 		</div>
 		{#if metrics}
-			<Stats {metrics} {colors} />
+			<Stats {metrics} {colors} {attribute} {categories} />
 		{:else if !error}
 			<p class="muted">Loading…</p>
 		{/if}
