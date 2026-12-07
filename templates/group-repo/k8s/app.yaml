@@ -1,0 +1,107 @@
+# Kubernetes setup for one group's app on cs-astep02.srv.aau.dk.
+# Replace every "my-group" with your group's name (lowercase, dashes): it becomes the
+# deployment name, the image name and the URL path (https://cs-astep02.srv.aau.dk/my-group).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: my-group
+  namespace: main
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: my-group
+  template:
+    metadata:
+      labels:
+        app: my-group
+    spec:
+      containers:
+        - name: my-group
+          # The workflow replaces :latest with the commit's image on every deploy.
+          image: ghcr.io/astep-aau/my-group:latest
+          imagePullPolicy: Always
+          ports:
+            - name: http
+              containerPort: 3000 # the port your app listens on inside the container
+          env:
+            - name: PORT
+              value: "3000"
+            # The path your app is served under. Your app must use it for its links and assets.
+            - name: BASE_PATH
+              value: /my-group
+            # Shared database. Only read and write your own schema (plus shared tables such as osm_edges).
+            - name: POSTGRES_HOST
+              value: dataset-postgres.main.svc.cluster.local
+            - name: POSTGRES_PORT
+              value: "5432"
+            - name: POSTGRES_DB
+              valueFrom:
+                secretKeyRef:
+                  name: postgres-secret
+                  key: POSTGRES_DB
+            - name: POSTGRES_USER
+              valueFrom:
+                secretKeyRef:
+                  name: postgres-secret
+                  key: POSTGRES_USER
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: postgres-secret
+                  key: POSTGRES_PASSWORD
+          readinessProbe:
+            tcpSocket:
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket:
+              port: http
+            initialDelaySeconds: 15
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: my-group
+  namespace: main
+spec:
+  selector:
+    app: my-group
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+  type: ClusterIP
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: my-group
+  namespace: main
+spec:
+  ingressClassName: traefik
+  tls:
+    - hosts:
+        - cs-astep02.srv.aau.dk
+      secretName: cs-astep02-tls
+  rules:
+    - host: cs-astep02.srv.aau.dk
+      http:
+        paths:
+          # The path is passed on to your app unchanged: a request for /my-group/page reaches it as /my-group/page.
+          - path: /my-group
+            pathType: Prefix
+            backend:
+              service:
+                name: my-group
+                port:
+                  number: 80

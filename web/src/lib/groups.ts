@@ -31,7 +31,7 @@ export type Group = InternalGroup | ExternalGroup;
 /**
  * One entry per group. The hub (front page) and the header are built from this list.
  *
- * Your group has its own frontend deployed on the server?
+ * Your group has its own repo deployed on the server? (see templates/group-repo/README.md)
  *   Add { kind: 'external', name, description, url: '/<your-path>/' }.
  *
  * Your group builds its page inside this repo?

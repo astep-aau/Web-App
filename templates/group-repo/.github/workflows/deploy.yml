@@ -1,0 +1,53 @@
+# Builds the Dockerfile in the repo root and deploys it to cs-astep02.srv.aau.dk on every push to main.
+# Replace "my-group" below with the same name you used in k8s/app.yaml.
+name: deploy
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  NAME: my-group
+  IMAGE: ghcr.io/astep-aau/my-group
+
+jobs:
+  build-and-push:
+    runs-on: ubuntu-latest
+    steps:
+      - name: checkout
+        uses: actions/checkout@v4
+
+      - name: log in to ghcr
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: build and push image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: |
+            ${{ env.IMAGE }}:latest
+            ${{ env.IMAGE }}:${{ github.sha }}
+
+  deploy:
+    needs: build-and-push
+    runs-on: self-hosted
+    env:
+      KUBECONFIG: /etc/k3s-kubeconfig
+    steps:
+      - name: checkout
+        uses: actions/checkout@v4
+
+      - name: deploy
+        run: |
+          kubectl apply -f k8s/app.yaml
+          kubectl set image deployment/${{ env.NAME }} ${{ env.NAME }}=${{ env.IMAGE }}:${{ github.sha }} -n main
+          kubectl rollout status deployment/${{ env.NAME }} -n main --timeout=5m
