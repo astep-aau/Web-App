@@ -6,6 +6,18 @@ linker bare videre til jeres side. Alle bruger den samme Postgres-database, hver
 Når I er færdige, ligger jeres app på `https://cs-astep02.srv.aau.dk/<jeres-navn>` og bliver
 deployet igen ved hvert push til `main`.
 
+**Kort tjekliste**
+
+- [ ] `deploy.yml` og `k8s/app.yaml` er kopieret ind, og `my-group` er erstattet med jeres navn
+- [ ] Der ligger en `Dockerfile` i roden, og appen lytter på port 3000
+- [ ] Appen kører under `/<jeres-navn>` (base path), også CSS, JS og API-kald
+- [ ] Image'et på ghcr.io er public
+- [ ] I har lavet en PR med jeres gruppe i `groups.ts` i Web-App
+
+**Brug en sti, ikke et subdomæne.** Subdomæner som `<gruppe>.cs-astep02.srv.aau.dk` findes ikke i
+DNS, så de virker kun for den, der har skrevet dem i sin egen `hosts`-fil. Brug
+`cs-astep02.srv.aau.dk/<jeres-navn>`, som skabelonen gør.
+
 ## 1. Kopiér skabelonen ind i jeres repo
 
 Kopiér disse to filer ind i roden af jeres repo, med samme stier:
@@ -50,8 +62,11 @@ Har I en backend og en frontend i hver sin container, så kopiér Deployment- og
 ## 3. Kør under jeres sti (base path)
 
 Serveren sender `/my-group/...` uændret videre til jeres app. Jeres app skal derfor selv bruge
-`/my-group` foran alle links, CSS, JS og API-kald. Ellers loader siden uden styling, eller den peger
-på en anden gruppes side. Stien står i miljøvariablen `BASE_PATH`.
+`/my-group` foran alle links, CSS, JS og API-kald. Stien står i miljøvariablen `BASE_PATH`.
+
+Glemmer I det, går en forespørgsel som `/assets/app.js` eller `/_next/...` til den gamle
+aSTEP-forside, som ligger på `/` og fanger alle stier, ingen andre har taget. Siden loader så uden
+styling eller viser forsidens 404. Det gælder især Next.js, som forsiden også er bygget med.
 
 | Framework | Indstilling |
 | --- | --- |
@@ -71,7 +86,14 @@ POSTGRES_HOST  POSTGRES_PORT  POSTGRES_DB  POSTGRES_USER  POSTGRES_PASSWORD
 ```
 
 Brug **kun jeres eget schema** (fx `map_matching.*`) og læs fra fælles tabeller som `osm_edges`.
-Ret ikke i andre gruppers schemas eller i de fælles tabeller.
+Ret ikke i andre gruppers schemas eller i de fælles tabeller. Alle grupper bruger lige nu den samme
+database-bruger, og den må alt, så databasen stopper jer ikke, hvis I rammer forkert.
+
+Opret jeres schema med et navn efter projektet, fx `similar_trajectories`, og sæt det i jeres
+forbindelse (`SET search_path TO similar_trajectories, public`).
+
+Skabelonen deployer til namespace `main`, fordi `postgres-secret` kun findes der. Secrets kan ikke
+deles mellem namespaces, så vil I bruge jeres eget namespace, skal secret'en kopieres derind først.
 
 Lokalt kan I køre mod den lokale Postgres fra data-repoet med de samme variabler.
 
@@ -83,6 +105,7 @@ Lav en PR til [astep-aau/Web-App](https://github.com/astep-aau/Web-App), hvor I 
 ```ts
 {
 	kind: 'external',
+	slug: 'my-group', // hub-linket bliver /webapp/my-group, som redirecter til url
 	url: '/my-group/',
 	name: 'Map Matching',
 	team: 'Group 3',
@@ -92,9 +115,9 @@ Lav en PR til [astep-aau/Web-App](https://github.com/astep-aau/Web-App), hvor I 
 
 ## Hvis noget går galt
 
-- **Deploy-jobbet starter aldrig ("Waiting for a runner").** Den self-hosted runner skal være
-  registreret på organisationen `astep-aau`, så den må køre jobs fra jeres repo. Spørg den, der
-  administrerer serveren.
+- **Deploy-jobbet starter aldrig ("Waiting for a runner").** Organisationens runner
+  (`actions.runner.astep-aau.cs-astep02` på serveren) er nede. Den, der administrerer serveren,
+  kan tjekke den med `systemctl status actions.runner.astep-aau.cs-astep02`.
 - **Podden hænger i `ImagePullBackOff`.** Image'et på ghcr.io er privat. Gør pakken public under
   *Package settings → Change visibility*, eller få lagt en pull secret i klyngen.
 - **Siden loader uden CSS/JS.** Base path mangler. Se trin 3.
