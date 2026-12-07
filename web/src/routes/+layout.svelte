@@ -2,7 +2,7 @@
 	import '../app.css';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import { groups } from '$lib/groups.js';
+	import { groups, groupKey } from '$lib/groups.js';
 
 	let { children } = $props();
 
@@ -23,10 +23,15 @@
 		</a>
 
 		<nav aria-label="Groups">
-			{#each groups as group (group.path)}
-				{@const href = resolve(group.path)}
-				{@const active = isActive(href)}
-				<a {href} class:active aria-current={active ? 'page' : undefined}>{group.name}</a>
+			{#each groups as group (groupKey(group))}
+				{#if group.kind === 'internal'}
+					{@const href = resolve(group.path)}
+					{@const active = isActive(href)}
+					<a {href} class:active aria-current={active ? 'page' : undefined}>{group.name}</a>
+				{:else}
+					<!-- Another group's site on the server: a full page load, not client-side routing. -->
+					<a href={group.url} rel="external">{group.name}</a>
+				{/if}
 			{/each}
 		</nav>
 	</div>

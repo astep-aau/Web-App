@@ -1,28 +1,65 @@
 import type { Pathname } from '$app/types';
 
-export type Group = {
-	/** Route of the group's page; must match a folder in src/routes (type-checked). */
-	path: Pathname;
-	/** Label shown in the tab bar. */
+type GroupBase = {
+	/** Name shown on the hub card and in the header. */
 	name: string;
-	/** One-liner shown on the landing page. */
+	/** One-liner shown on the hub card. */
 	description: string;
+	/** Optional: team or group number shown on the card. */
+	team?: string;
 };
 
+/** A page built inside this repo, under src/routes/<folder>. */
+export type InternalGroup = GroupBase & {
+	kind: 'internal';
+	/** Route of the page; must match a folder in src/routes (type-checked). */
+	path: Pathname;
+};
+
+/** A group that hosts its own frontend on the server; the hub just links to it. */
+export type ExternalGroup = GroupBase & {
+	kind: 'external';
+	/**
+	 * Where the group's site lives. Use a path on our own server (e.g. '/map-matching/') when
+	 * the group is behind the shared ingress, or a full https:// URL if it runs elsewhere.
+	 */
+	url: string;
+};
+
+export type Group = InternalGroup | ExternalGroup;
+
 /**
- * One entry per group. To add your group:
+ * One entry per group. The hub (front page) and the header are built from this list.
+ *
+ * Your group has its own frontend deployed on the server?
+ *   Add { kind: 'external', name, description, url: '/<your-path>/' }.
+ *
+ * Your group builds its page inside this repo?
  *   1. Create src/routes/<your-group>/+page.svelte
- *   2. Add an entry below with path '/<your-group>'
+ *   2. Add { kind: 'internal', name, description, path: '/<your-group>' }.
  */
 export const groups: Group[] = [
 	{
+		kind: 'internal',
 		path: '/road-network',
 		name: 'Road Network',
 		description: 'Beijing road network (OSM edges) rendered on a Leaflet map.'
 	},
 	{
+		kind: 'internal',
 		path: '/attribute-prediction',
 		name: 'Attribute Prediction',
-		description: 'Attribute prediction.'
+		description: 'Predicted road attributes compared with the real ones, per segment and per class.'
 	}
+	// Example of a group with its own frontend on the server:
+	// {
+	// 	kind: 'external',
+	// 	url: '/map-matching/',
+	// 	name: 'Map Matching',
+	// 	team: 'Group 3',
+	// 	description: 'GPS trajectories matched to the road network with FMM and STMATCH.'
+	// }
 ];
+
+/** Stable key for a group (used in {#each} blocks). */
+export const groupKey = (group: Group) => (group.kind === 'internal' ? group.path : group.url);
