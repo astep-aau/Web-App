@@ -39,9 +39,17 @@
 	--shadow-sm: 0 1px 2px rgb(15 23 42 / 0.06);
 	--shadow-md: 0 4px 16px rgb(15 23 42 / 0.08), 0 1px 3px rgb(15 23 42 / 0.06);
 
-	--header-height: 56px;
+	/* Projects are listed in a sidebar; on narrow screens it turns into a top bar of --header-height. */
+	--sidebar-width: 232px;
+	--header-height: 0px;
 	--page-gutter: clamp(16px, 3vw, 32px);
 	--duration: 180ms;
+}
+
+@media (max-width: 800px) {
+	:root {
+		--header-height: 56px;
+	}
 }
 
 @media (prefers-color-scheme: dark) {
