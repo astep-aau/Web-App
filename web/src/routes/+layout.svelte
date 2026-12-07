@@ -29,8 +29,8 @@
 					{@const active = isActive(href)}
 					<a {href} class:active aria-current={active ? 'page' : undefined}>{group.name}</a>
 				{:else}
-					<!-- Another group's site on the server: a full page load, not client-side routing. -->
-					<a href={group.url} rel="external">{group.name}</a>
+					<!-- Redirects to the group's own site: a full page load, not client-side routing. -->
+					<a href={resolve('/[slug]', { slug: group.slug })} data-sveltekit-reload>{group.name}</a>
 				{/if}
 			{/each}
 		</nav>

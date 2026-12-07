@@ -20,6 +20,11 @@ export type InternalGroup = GroupBase & {
 export type ExternalGroup = GroupBase & {
 	kind: 'external';
 	/**
+	 * Short name in the hub's own URL: /webapp/<slug> redirects to `url`, so that link keeps
+	 * working if the group moves its site. Lowercase letters, digits and dashes.
+	 */
+	slug: string;
+	/**
 	 * Where the group's site lives. Use a path on our own server (e.g. '/map-matching/') when
 	 * the group is behind the shared ingress, or a full https:// URL if it runs elsewhere.
 	 */
@@ -32,7 +37,7 @@ export type Group = InternalGroup | ExternalGroup;
  * One entry per group. The hub (front page) and the header are built from this list.
  *
  * Your group has its own repo deployed on the server? (see templates/group-repo/README.md)
- *   Add { kind: 'external', name, description, url: '/<your-path>/' }.
+ *   Add { kind: 'external', slug, name, description, url: '/<your-path>/' }.
  *
  * Your group builds its page inside this repo?
  *   1. Create src/routes/<your-group>/+page.svelte
@@ -54,6 +59,7 @@ export const groups: Group[] = [
 	// Example of a group with its own frontend on the server:
 	// {
 	// 	kind: 'external',
+	// 	slug: 'map-matching',
 	// 	url: '/map-matching/',
 	// 	name: 'Map Matching',
 	// 	team: 'Group 3',
@@ -62,4 +68,8 @@ export const groups: Group[] = [
 ];
 
 /** Stable key for a group (used in {#each} blocks). */
-export const groupKey = (group: Group) => (group.kind === 'internal' ? group.path : group.url);
+export const groupKey = (group: Group) => (group.kind === 'internal' ? group.path : group.slug);
+
+/** The external group with this slug, if any. */
+export const externalGroup = (slug: string) =>
+	groups.find((g): g is ExternalGroup => g.kind === 'external' && g.slug === slug);

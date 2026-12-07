@@ -2,7 +2,9 @@
 	import { resolve } from '$app/paths';
 	import { groups, groupKey, type Group } from '$lib/groups.js';
 
-	const hrefOf = (group: Group) => (group.kind === 'internal' ? resolve(group.path) : group.url);
+	// External groups go through /webapp/<slug>, which redirects to their own site.
+	const hrefOf = (group: Group) =>
+		group.kind === 'internal' ? resolve(group.path) : resolve('/[slug]', { slug: group.slug });
 </script>
 
 <svelte:head>
@@ -23,7 +25,7 @@
 				<a
 					class="card"
 					href={hrefOf(group)}
-					rel={group.kind === 'external' ? 'external' : undefined}
+					data-sveltekit-reload={group.kind === 'external' ? true : undefined}
 				>
 					<div class="top">
 						<h2>{group.name}</h2>
