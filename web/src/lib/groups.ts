@@ -55,16 +55,13 @@ export const groups: Group[] = [
 		path: '/attribute-prediction',
 		name: 'Attribute Prediction',
 		description: 'Predicted road attributes compared with the real ones, per segment and per class.'
+	},
+	{
+		kind: 'internal',
+		path: '/map-matching',
+		name: 'Map Matching',
+		description: 'GPS trips from Beijing and Porto matched to the road network with FMM and STMATCH.'
 	}
-	// Example of a group with its own frontend on the server:
-	// {
-	// 	kind: 'external',
-	// 	slug: 'map-matching',
-	// 	url: '/map-matching/',
-	// 	name: 'Map Matching',
-	// 	team: 'Group 3',
-	// 	description: 'GPS trajectories matched to the road network with FMM and STMATCH.'
-	// }
 ];
 
 /** Stable key for a group (used in {#each} blocks). */
