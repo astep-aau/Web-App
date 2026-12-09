@@ -55,6 +55,14 @@ export const groups: Group[] = [
 		path: '/attribute-prediction',
 		name: 'Attribute Prediction',
 		description: 'Predicted road attributes compared with the real ones, per segment and per class.'
+	},
+	{
+		kind: 'external',
+		slug: 'similar-trajectories',
+		url: '/similar-trajectories/',
+		name: 'Similar Trajectory Retrieval',
+		team: 'Group 12',
+		description: "Compare a model's top-k similar trajectories with the ground truth on a map."
 	}
 	// Example of a group with its own frontend on the server:
 	// {
