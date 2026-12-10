@@ -63,6 +63,15 @@ export const groups: Group[] = [
 		name: 'Similar Trajectory Retrieval',
 		team: 'Group 12',
 		description: "Compare a model's top-k similar trajectories with the ground truth on a map."
+	},
+	{
+		kind: 'external',
+		slug: 'travel-time-prediction-gr10',
+		url: '/travel-time-prediction-gr10/',
+		name: 'Travel Time Prediction',
+		team: 'Group 10',
+		description:
+			'Predicts how long a car trip between two places in Beijing takes, and draws the fastest route on a map.'
 	}
 	// Example of a group with its own frontend on the server:
 	// {
