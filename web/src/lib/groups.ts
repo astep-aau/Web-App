@@ -72,16 +72,13 @@ export const groups: Group[] = [
 		team: 'Group 10',
 		description:
 			'Predicts how long a car trip between two places in Beijing takes, and draws the fastest route on a map.'
+	},
+	{	
+		kind: 'internal',
+		path: '/map-matching',
+		name: 'Map Matching',
+		description: 'GPS trips from Beijing and Porto matched to the road network with FMM and STMATCH.'
 	}
-	// Example of a group with its own frontend on the server:
-	// {
-	// 	kind: 'external',
-	// 	slug: 'map-matching',
-	// 	url: '/map-matching/',
-	// 	name: 'Map Matching',
-	// 	team: 'Group 3',
-	// 	description: 'GPS trajectories matched to the road network with FMM and STMATCH.'
-	// }
 ];
 
 /** Stable key for a group (used in {#each} blocks). */
