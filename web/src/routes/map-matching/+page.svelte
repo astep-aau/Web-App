@@ -112,8 +112,10 @@
     await loadTrips();
   }
 
-  async function changePage(step: number) {
-    page += step;
+  // Pages are shown as 1, 2, 3, ... but page starts at 0 in the code
+  async function goToPage(number: number) {
+    if (Number.isNaN(number)) return;
+    page = Math.min(Math.max(Math.round(number), 1), pageCount) - 1;
     await loadTrips();
   }
 
@@ -218,9 +220,21 @@
     </div>
 
     <div class="pages">
-      <button onclick={() => changePage(-1)} disabled={page === 0}>Previous</button>
-      <span>Page {page + 1} of {pageCount}</span>
-      <button onclick={() => changePage(1)} disabled={page + 1 >= pageCount}>Next</button>
+      <button onclick={() => goToPage(page)} disabled={page === 0}>Previous</button>
+      <span>
+        Page
+        <input
+          inputmode="numeric"
+          value={page + 1}
+          onchange={(event) => {
+            goToPage(Number(event.currentTarget.value));
+            // Show the page we actually went to, e.g. 6202 if someone typed 99999
+            event.currentTarget.value = String(page + 1);
+          }}
+        />
+        of {pageCount}
+      </span>
+      <button onclick={() => goToPage(page + 2)} disabled={page + 1 >= pageCount}>Next</button>
     </div>
   </section>
 
@@ -290,12 +304,18 @@
   }
 
   select,
-  button {
+  button,
+  input {
     padding: 6px 10px;
     border: 1px solid var(--color-border-strong);
     border-radius: var(--radius-sm);
     background: var(--color-surface);
     cursor: pointer;
+  }
+
+  .pages input {
+    width: 70px;
+    cursor: text;
   }
 
   button:disabled {
