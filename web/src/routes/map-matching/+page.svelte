@@ -58,7 +58,9 @@
   onMount(async () => {
     leaflet = await import("leaflet");
     map = leaflet.map(mapElement);
-    leaflet.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png").addTo(map);
+    leaflet.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+    }).addTo(map);
     layers = leaflet.featureGroup().addTo(map);
 
     datasets = (await get("/datasets")) ?? [];
